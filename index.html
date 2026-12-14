@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>國歌製造機</title>
+<title>音樂課小遊戲</title>
 <meta name="claude:search" content="一個給國三音樂課用的平板小遊戲，有兩種玩法：看國旗、聽作曲家名字盲猜國家的暖身，以及建國做國歌。後者是小組替虛構的國家取名、設計國旗、挑選音階節奏音色，電腦即時合成一首國歌並升旗播放，最後用三個問題回顧為什麼會覺得它像國歌。類似建國模擬與簡易作曲小工具。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,10 +45,6 @@ h1,h2,h3{ font-family:var(--display); text-wrap:balance; margin:0; line-height:1
 </style>
 <div class="wrap">
   <header class="top">
-    <div>
-      <h1>國歌製造機</h1>
-      <p>替你們的國家，做一首國歌。</p>
-    </div>
     <ol class="steps" id="steps" aria-label="進度" style="display:none"></ol>
     <button class="btn ghost" id="homebtn" type="button" style="min-height:44px;padding:6px 16px" hidden>回首頁</button>
   </header>
@@ -70,6 +66,8 @@ h1,h2,h3{ font-family:var(--display); text-wrap:balance; margin:0; line-height:1
 .opt.wrong{ border-color:#b8312f; background:color-mix(in srgb,#b8312f 18%,var(--bg)); }
 .seg.qgrid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .opt span.fl{ display:block; font-size:44px; line-height:1.15; color:inherit; font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; }
+.opt.flagonly{ text-align:center; min-height:110px; display:flex; align-items:center; justify-content:center; }
+.opt.flagonly span.fl{ font-size:72px; line-height:1.1; }
 .qtag{ display:block; font-size:15px; font-weight:700; color:var(--muted); font-family:var(--body); margin-bottom:6px; }
 #qnext{ margin-top:12px; }
 .team{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:0 0 18px; padding:12px 16px; border:2px dashed var(--line); border-radius:14px; }
@@ -529,7 +527,9 @@ input[type=text]:focus{ border-color:var(--accent); outline:none; }
   /* --- Quiz B: people -> flag --- edit here ---
      lv: 1 簡單 / 2 中等 / 3 困難;  cat: 歌手 | 運動員 | 歷史人物 | 音樂(老師播放)
      c: 國家代碼(兩碼，旗幟用系統內建國旗表情符號)；國家名稱在 NAMES */
-  var NAMES={tw:"台灣",kr:"南韓",us:"美國",jp:"日本",gb:"英國",se:"瑞典",sg:"新加坡",ar:"阿根廷",ch:"瑞士",za:"南非",in:"印度",de:"德國",fr:"法國",it:"義大利",au:"澳洲",ca:"加拿大",br:"巴西",es:"西班牙",th:"泰國",my:"馬來西亞",no:"挪威",fi:"芬蘭",dk:"丹麥",at:"奧地利",nl:"荷蘭",be:"比利時",pt:"葡萄牙",ie:"愛爾蘭",mx:"墨西哥",uy:"烏拉圭",ng:"奈及利亞",id:"印尼"};
+  var NAMES={tw:"台灣",kr:"南韓",us:"美國",jp:"日本",gb:"英國",se:"瑞典",sg:"新加坡",ar:"阿根廷",ch:"瑞士",za:"南非",in:"印度",de:"德國",fr:"法國",it:"義大利",au:"澳洲",ca:"加拿大",br:"巴西",es:"西班牙",th:"泰國",my:"馬來西亞",no:"挪威",fi:"芬蘭",dk:"丹麥",at:"奧地利",nl:"荷蘭",be:"比利時",pt:"葡萄牙",ie:"愛爾蘭",mx:"墨西哥",uy:"烏拉圭",ng:"奈及利亞",id:"印尼",cz:"捷克",ru:"俄羅斯",pl:"波蘭",hu:"匈牙利",is:"冰島"};
+  function codeOf(n){for(var k in NAMES){if(NAMES[k]===n){return k;}}return "";}
+  function flagOpt(code,name){return {k:name,name:name,cls:"flagonly",html:'<span class="fl">'+flagEmoji(code)+'</span>'};}
   var POP=["us","jp","kr","gb","fr","de","it","br","ca","au","es","tw"];
   var SIM={tw:["jp","kr","sg"],kr:["jp","tw","th"],us:["gb","au","ca"],jp:["kr","tw","sg"],gb:["au","us","fr"],se:["no","fi","dk"],ar:["uy","br","mx"],ch:["dk","at","ca"],sg:["my","id","tw"],za:["ng","br","mx"],in:["ie","it","ng"],de:["be","at","nl"]};
   var PEOPLE=[
@@ -550,14 +550,16 @@ input[type=text]:focus{ border-color:var(--accent); outline:none; }
       title:"作曲家盲猜",
       make:function(){return QUIZ.slice();},
       key:function(q){return q.ans;},
-      label:function(q){return q.ans;},
+      label:function(q){return q.t==="who"?flagEmoji(codeOf(q.ans))+" "+q.ans:q.ans;},
       w:function(q){return 1;},
       sub:function(q){return "";},
       vis:function(q){return q.t==="flag"?realFlag(q.f):'<div class="qname">'+q.q+'</div>';},
       ask:function(q){return q.t==="flag"?"這是哪一國的國旗？":"「"+q.q+"」是哪一國的作曲家？";},
       opts:function(q){
         var others=shuffle(POOL.filter(function(x){return x!==q.ans;})).slice(0,3);
-        return shuffle(others.concat([q.ans])).map(function(n){return {k:n,html:"<strong>"+n+"</strong>"};});
+        return shuffle(others.concat([q.ans])).map(function(n){
+          return q.t==="who"?flagOpt(codeOf(n),n):{k:n,name:n,html:"<strong>"+n+"</strong>"};
+        });
       },
       end:"這三個國家，各有一位作曲家用音樂替自己的國家發聲：史麥塔納、西貝流士、葛利格。他們是怎麼做到的？接下來老師帶你們聽聽看。"
     },
@@ -569,7 +571,7 @@ input[type=text]:focus{ border-color:var(--accent); outline:none; }
         return out;
       },
       key:function(q){return q.c;},
-      label:function(q){return NAMES[q.c];},
+      label:function(q){return flagEmoji(q.c)+" "+NAMES[q.c];},
       w:function(q){return q.lv;},
       sub:function(q){return " · "+LVN[q.lv];},
       vis:function(q){
@@ -587,7 +589,7 @@ input[type=text]:focus{ border-color:var(--accent); outline:none; }
         if(q.lv>1){d=(SIM[q.c]||[]).filter(function(x){return x!==q.c;}).slice(0,3);}
         var pool=shuffle(POP.filter(function(x){return x!==q.c&&d.indexOf(x)<0;}));
         while(d.length<3){d.push(pool.shift());}
-        return shuffle(d.concat([q.c])).map(function(cc){return {k:cc,html:'<span class="fl">'+flagEmoji(cc)+'</span><strong>'+NAMES[cc]+'</strong>'};});
+        return shuffle(d.concat([q.c])).map(function(cc){var o=flagOpt(cc,NAMES[cc]);o.k=cc;return o;});
       },
       end:"每一面旗子背後的國家，都有一首自己的國歌。這些歌是怎麼來的？接下來老師帶你們聽聽看。"
     }
@@ -618,7 +620,7 @@ input[type=text]:focus{ border-color:var(--accent); outline:none; }
     if(!qopts[qi]){qopts[qi]=cur.opts(q);}
     var answered=false,host=$("qopts"),key=cur.key(q);
     qopts[qi].forEach(function(o){
-      var b=document.createElement("button");b.type="button";b.className="opt";b.setAttribute("data-k",o.k);b.innerHTML=o.html;
+      var b=document.createElement("button");b.type="button";b.className="opt"+(o.cls?" "+o.cls:"");b.setAttribute("data-k",o.k);if(o.name){b.setAttribute("aria-label",o.name);}b.innerHTML=o.html;
       b.addEventListener("click",function(){
         if(answered)return;answered=true;
         var ok=(o.k===key);if(ok){qscore+=cur.w(q);}
